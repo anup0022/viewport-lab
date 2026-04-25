@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ViewPort Lab - Device Preview Tool</title>
+<script>
+(function(){
+  var t = localStorage.getItem('viewportlab-theme') || (window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root,html[data-theme="dark"]{
+  --bg:#0c0c12;--bg2:#13131b;--bg3:#1a1a24;--bg4:#22222e;
+  --border:#2a2a38;--border2:#363648;
+  --t1:#e8e8f0;--t2:#9898b0;--t3:#606078;
+  --accent:#6c5ce7;--accent2:#00cec9;
+  --sans:'DM Sans',system-ui,sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --grid-line:rgba(255,255,255,.012);
+  --grid-glow:rgba(108,92,231,.04);
+  --screen-bg:#000;
+  /* iPhone frame */
+  --ip-bezel:#1a1a1e;--ip-edge:#333;--ip-shadow:rgba(0,0,0,.6);
+  --ip-island:#0a0a0a;--ip-cam:#1a2a4a;--ip-notch:#0a0a0a;
+  --ip-btn:linear-gradient(90deg,#2a2a2a,#333);--ip-btn-r:linear-gradient(270deg,#2a2a2a,#333);
+  /* Samsung frame */
+  --sam-bezel:#111114;--sam-edge:linear-gradient(180deg,#3a3a44,#1c1c22,#3a3a44);
+  /* Pixel frame */
+  --px-bezel:#e8e5de;--px-bezel-dk:#202024;--px-bar:#d4d0c8;--px-bar-dk:#2a2a2e;
+  /* Android generic */
+  --an-bezel:#1c1c1c;--an-edge:#2e2e2e;
+  /* iPad frame */
+  --ipad-bezel:#1a1a1e;--ipad-edge:#333;
+  /* MacBook frame */
+  --mb-lid-top:#2d2d35;--mb-lid-mid:#252530;--mb-lid-bot:#1e1e26;
+  --mb-cam:#1a1a28;--mb-hinge:#3a3a44;--mb-hinge2:#2a2a32;--mb-base:#222228;
+  /* Laptop frame */
+  --lp-lid-top:#303038;--lp-lid-mid:#262630;--lp-lid-bot:#1c1c24;
+  --lp-hinge-top:#333340;--lp-hinge-bot:#28282e;
+  --frame-shadow:0 0 0 1.5px #333,0 0 0 3px #111,0 20px 60px rgba(0,0,0,.6);
+  --frame-glow:inset 0 0 1px rgba(255,255,255,.05);
+  --lid-glow:0 -1px 0 rgba(255,255,255,.06);
+  --hinge-line:rgba(255,255,255,.06);
+}
+html[data-theme="light"]{
+  --bg:#f0f1f5;--bg2:#ffffff;--bg3:#e8e9ef;--bg4:#dcdee6;
+  --border:#d0d2da;--border2:#b8bac6;
+  --t1:#1a1a2e;--t2:#555570;--t3:#8888a0;
+  --accent:#6c5ce7;--accent2:#00a89e;
+  --grid-line:rgba(0,0,0,.04);
+  --grid-glow:rgba(108,92,231,.06);
+  --screen-bg:#000;
+  --ip-bezel:#222;--ip-edge:#444;--ip-shadow:rgba(0,0,0,.25);
+  --ip-island:#111;--ip-cam:#1a2a4a;--ip-notch:#111;
+  --ip-btn:linear-gradient(90deg,#333,#444);--ip-btn-r:linear-gradient(270deg,#333,#444);
+  --sam-bezel:#181818;--sam-edge:linear-gradient(180deg,#666,#333,#666);
+  --px-bezel:#e8e5de;--px-bezel-dk:#333;--px-bar:#d4d0c8;--px-bar-dk:#444;
+  --an-bezel:#262626;--an-edge:#3a3a3a;
+  --ipad-bezel:#222;--ipad-edge:#444;
+  --mb-lid-top:#c8c8d0;--mb-lid-mid:#b8b8c2;--mb-lid-bot:#aaabb6;
+  --mb-cam:#888;--mb-hinge:#bbb;--mb-hinge2:#aaa;--mb-base:#999;
+  --lp-lid-top:#bbbbc5;--lp-lid-mid:#adadb8;--lp-lid-bot:#9e9ea8;
+  --lp-hinge-top:#b0b0b8;--lp-hinge-bot:#a0a0a8;
+  --frame-shadow:0 0 0 1.5px #555,0 0 0 3px #888,0 12px 40px rgba(0,0,0,.18);
+  --frame-glow:inset 0 0 1px rgba(255,255,255,.3);
+  --lid-glow:0 -1px 0 rgba(255,255,255,.5);
+  --hinge-line:rgba(255,255,255,.3);
+}
+html{font-size:13px}
+body{font-family:var(--sans);background:var(--bg);color:var(--t1);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+/* ===== TOPBAR ===== */
+.topbar{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--bg2);border-bottom:1px solid var(--border);flex-shrink:0;z-index:100}
+.logo{display:flex;align-items:center;gap:7px;font-weight:700;font-size:1.1rem;letter-spacing:-.5px;flex-shrink:0}
+.logo-icon{width:26px;height:26px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:6px;display:grid;place-items:center}
+.logo-icon svg{width:14px;height:14px}
+.logo span{color:var(--accent2)}
+.url-bar{flex:1;display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--border);border-radius:50px;padding:4px 5px 4px 12px;max-width:560px;transition:border-color .2s}
+.url-bar:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(108,92,231,.15)}
+.url-bar input{flex:1;border:none;background:none;color:var(--t1);font-family:var(--mono);font-size:.82rem;outline:none}
+.url-bar input::placeholder{color:var(--t3)}
+.btn-go{background:var(--accent);color:#fff;border:none;border-radius:50px;padding:5px 14px;font-family:var(--sans);font-weight:600;font-size:.75rem;cursor:pointer;transition:all .15s}
+.btn-go:hover{background:#7d6ef0}
+.topbar-group{display:flex;align-items:center;gap:5px}
+.tb{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:var(--bg3);border:1px solid var(--border);color:var(--t2);cursor:pointer;transition:all .15s;font-size:.8rem}
+.tb:hover{border-color:var(--border2);color:var(--t1)}
+.tb.active{border-color:var(--accent);color:var(--accent);background:rgba(108,92,231,.1)}
+.tb svg{width:15px;height:15px}
+.badge{display:flex;align-items:center;gap:6px;padding:4px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:50px;font-family:var(--mono);font-size:.7rem;color:var(--t2);flex-shrink:0;white-space:nowrap}
+.badge .val{color:var(--accent2);font-weight:600}
+.zoom-val{min-width:32px;text-align:center;font-family:var(--mono);font-size:.7rem;color:var(--t3)}
+
+/* ===== LAYOUT ===== */
+.layout{display:flex;flex:1;overflow:hidden}
+
+/* ===== SIDEBAR ===== */
+.sidebar{width:300px;flex-shrink:0;background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden}
+.stabs{display:flex;border-bottom:1px solid var(--border);flex-shrink:0}
+.stab{flex:1;padding:9px;text-align:center;font-size:.72rem;font-weight:600;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;text-transform:uppercase;letter-spacing:.8px}
+.stab:hover{color:var(--t2)}
+.stab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tcontent{display:none;flex:1;overflow:hidden;flex-direction:column}
+.tcontent.active{display:flex}
+.section{padding:10px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.section label{display:block;font-size:.65rem;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.browser-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.bbtn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 3px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;cursor:pointer;transition:all .15s;color:var(--t2)}
+.bbtn:hover{background:var(--bg4);border-color:var(--border2)}
+.bbtn.active{border-color:var(--accent);background:rgba(108,92,231,.08);color:var(--accent)}
+.bbtn svg{width:18px;height:18px}
+.bbtn span{font-size:.6rem;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{padding:3px 9px;border-radius:50px;font-size:.68rem;font-weight:500;background:var(--bg3);border:1px solid var(--border);color:var(--t2);cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--border2);color:var(--t1)}
+.chip.active{background:rgba(108,92,231,.12);border-color:var(--accent);color:var(--accent)}
+.search-box{padding:8px 12px;border-bottom:1px solid var(--border);flex-shrink:0}
+.search-box input{width:100%;padding:6px 9px;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--t1);font-family:var(--sans);font-size:.78rem;outline:none;transition:border-color .15s}
+.search-box input:focus{border-color:var(--accent)}
+.search-box input::placeholder{color:var(--t3)}
+.dlist{flex:1;overflow-y:auto;padding:6px}
+.dgroup{font-size:.62rem;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:1px;padding:8px 8px 3px;position:sticky;top:0;background:var(--bg2);z-index:2}
+.ditem{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:5px;cursor:pointer;transition:all .12s;margin-bottom:1px}
+.ditem:hover{background:var(--bg4)}
+.ditem.active{background:rgba(108,92,231,.1)}
+.ditem.active .dname{color:var(--accent)}
+.dico{width:26px;height:26px;display:grid;place-items:center;border-radius:5px;background:var(--bg3);flex-shrink:0}
+.ditem.active .dico{background:rgba(108,92,231,.15)}
+.dico svg{width:13px;height:13px}
+.dmeta{flex:1;min-width:0}
+.dname{font-size:.78rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dres{font-family:var(--mono);font-size:.62rem;color:var(--t3);margin-top:1px}
+.ddpr{font-family:var(--mono);font-size:.58rem;color:var(--t3);background:var(--bg3);padding:2px 5px;border-radius:3px;flex-shrink:0}
+
+/* ===== PREVIEW AREA ===== */
+.preview{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;position:relative;
+  background:
+    radial-gradient(ellipse at 50% 40%,var(--grid-glow),transparent 70%),
+    repeating-linear-gradient(0deg,transparent,transparent 39px,var(--grid-line) 39px,var(--grid-line) 40px),
+    repeating-linear-gradient(90deg,transparent,transparent 39px,var(--grid-line) 39px,var(--grid-line) 40px),
+    var(--bg);
+  padding:24px;
+}
+.preview-inner{transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.scale-badge{position:absolute;bottom:12px;right:12px;background:var(--bg3);border:1px solid var(--border);border-radius:5px;padding:3px 8px;font-family:var(--mono);font-size:.65rem;color:var(--t3);z-index:10}
+
+/* ===== EMPTY STATE ===== */
+.empty{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;color:var(--t3)}
+.empty-ico{width:72px;height:72px;border-radius:50%;background:var(--bg3);display:grid;place-items:center;font-size:28px;border:1px solid var(--border)}
+.empty h3{font-size:1rem;color:var(--t2);font-weight:600}
+.empty p{font-size:.82rem;max-width:300px;line-height:1.5}
+
+/* =============================================== */
+/* DEVICE FRAMES                                   */
+/* =============================================== */
+
+/* ---- Shared phone helpers ---- */
+.phone-frame{position:relative}
+.phone-frame .screen{overflow:hidden;position:relative;background:var(--screen-bg)}
+
+/* ============================================= */
+/* IPHONE - DYNAMIC ISLAND (14 Pro, 15 Pro, 16+) */
+/* ============================================= */
+.frame-iphone-island{position:relative;background:var(--ip-bezel);border-radius:50px;padding:14px;
+  box-shadow:var(--frame-shadow),var(--frame-glow);
+  border:1px solid rgba(255,255,255,.06)}
+/* Titanium/steel flat edge highlight */
+.frame-iphone-island::before{content:'';position:absolute;inset:0;border-radius:50px;
+  background:linear-gradient(135deg,rgba(255,255,255,.08) 0%,transparent 30%,transparent 70%,rgba(255,255,255,.04) 100%);
+  pointer-events:none;z-index:1}
+.frame-iphone-island .screen{border-radius:36px;overflow:hidden;position:relative;background:var(--screen-bg)}
+/* Dynamic Island */
+.frame-iphone-island .dynamic-island{position:absolute;top:14px;left:50%;transform:translateX(-50%);
+  width:120px;height:34px;background:#000;border-radius:24px;z-index:10;
+  box-shadow:inset 0 0 3px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.5)}
+.frame-iphone-island .di-cam{position:absolute;top:9px;right:18px;width:12px;height:12px;
+  background:radial-gradient(circle,#0d1b3a 0%,#080c18 45%,#000 70%);border-radius:50%;z-index:11;
+  box-shadow:inset 0 1px 2px rgba(30,60,150,.3),0 0 1px rgba(0,0,0,.8)}
+.frame-iphone-island .di-cam::after{content:'';position:absolute;top:3px;left:3px;width:4px;height:4px;
+  background:radial-gradient(circle,rgba(60,120,255,.15),transparent);border-radius:50%}
+/* Side buttons */
+.frame-iphone-island .btn-l1{position:absolute;left:-3px;top:110px;width:3px;height:28px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-island .btn-l2{position:absolute;left:-3px;top:155px;width:3px;height:48px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-island .btn-l3{position:absolute;left:-3px;top:212px;width:3px;height:48px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-island .btn-r{position:absolute;right:-3px;top:168px;width:3px;height:62px;background:var(--ip-btn-r);border-radius:0 3px 3px 0}
+/* Home indicator bar */
+.frame-iphone-island .home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:130px;height:5px;background:rgba(255,255,255,.15);border-radius:5px;z-index:10}
+
+/* ============================================= */
+/* IPHONE - NOTCH (iPhone X - 14 non-Pro)        */
+/* ============================================= */
+.frame-iphone-notch{position:relative;background:var(--ip-bezel);border-radius:46px;padding:14px;
+  box-shadow:var(--frame-shadow),var(--frame-glow);
+  border:1px solid rgba(255,255,255,.05)}
+.frame-iphone-notch::before{content:'';position:absolute;inset:0;border-radius:46px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,transparent 20%);pointer-events:none;z-index:1}
+.frame-iphone-notch .screen{border-radius:32px;overflow:hidden;position:relative;background:var(--screen-bg)}
+/* The notch */
+.frame-iphone-notch .notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  width:160px;height:30px;background:#000;border-radius:0 0 20px 20px;z-index:10;
+  box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.frame-iphone-notch .notch-speaker{position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  width:40px;height:4px;background:#1a1a1a;border-radius:4px;z-index:11}
+.frame-iphone-notch .notch-cam{position:absolute;top:10px;left:50%;transform:translateX(-50%) translateX(-35px);
+  width:10px;height:10px;background:radial-gradient(circle,#0d1b3a,#000 70%);border-radius:50%;z-index:11;
+  box-shadow:inset 0 0 2px rgba(30,60,120,.3)}
+/* Side buttons */
+.frame-iphone-notch .btn-l1{position:absolute;left:-3px;top:105px;width:3px;height:24px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-notch .btn-l2{position:absolute;left:-3px;top:145px;width:3px;height:46px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-notch .btn-l3{position:absolute;left:-3px;top:200px;width:3px;height:46px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-notch .btn-r{position:absolute;right:-3px;top:160px;width:3px;height:58px;background:var(--ip-btn-r);border-radius:0 3px 3px 0}
+.frame-iphone-notch .home-ind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);
+  width:130px;height:5px;background:rgba(255,255,255,.15);border-radius:5px;z-index:10}
+
+/* ============================================= */
+/* IPHONE SE - HOME BUTTON (SE, 8, 7, 6)         */
+/* ============================================= */
+.frame-iphone-home{position:relative;background:var(--ip-bezel);border-radius:36px;padding:0;
+  box-shadow:var(--frame-shadow),var(--frame-glow);
+  border:1px solid rgba(255,255,255,.04)}
+.frame-iphone-home::before{content:'';position:absolute;inset:0;border-radius:36px;
+  background:linear-gradient(180deg,rgba(255,255,255,.05),transparent 15%);pointer-events:none;z-index:1}
+.frame-iphone-home .screen{border-radius:4px;overflow:hidden;position:relative;background:var(--screen-bg)}
+/* Top bezel area */
+.frame-iphone-home .top-bezel{height:60px;display:flex;align-items:center;justify-content:center;position:relative}
+.frame-iphone-home .top-speaker{width:36px;height:4px;background:#2a2a2e;border-radius:4px;
+  box-shadow:inset 0 0 2px rgba(0,0,0,.5)}
+.frame-iphone-home .top-cam{position:absolute;top:16px;left:50%;transform:translateX(-50%) translateX(30px);
+  width:8px;height:8px;background:radial-gradient(circle,#0d1b3a,#000 70%);border-radius:50%;
+  box-shadow:inset 0 0 1px rgba(30,60,120,.3)}
+/* Bottom bezel + home button */
+.frame-iphone-home .bot-bezel{height:62px;display:flex;align-items:center;justify-content:center}
+.frame-iphone-home .home-btn{width:44px;height:44px;border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,#2a2a30,#1a1a20);
+  border:2px solid #3a3a42;
+  box-shadow:0 1px 4px rgba(0,0,0,.4),inset 0 0 2px rgba(255,255,255,.03)}
+.frame-iphone-home .home-btn::after{content:'';position:absolute;width:16px;height:16px;
+  border:1.5px solid #4a4a55;border-radius:4px;top:50%;left:50%;transform:translate(-50%,-50%)}
+/* Side buttons */
+.frame-iphone-home .btn-l1{position:absolute;left:-3px;top:90px;width:3px;height:22px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-home .btn-l2{position:absolute;left:-3px;top:125px;width:3px;height:40px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-home .btn-l3{position:absolute;left:-3px;top:174px;width:3px;height:40px;background:var(--ip-btn);border-radius:3px 0 0 3px}
+.frame-iphone-home .btn-r{position:absolute;right:-3px;top:140px;width:3px;height:50px;background:var(--ip-btn-r);border-radius:0 3px 3px 0}
+
+/* ============================================= */
+/* SAMSUNG GALAXY (ultra-thin bezels, curved)     */
+/* ============================================= */
+.frame-samsung{position:relative;background:var(--sam-bezel);border-radius:36px;padding:8px;
+  box-shadow:0 0 0 2px rgba(80,80,100,.3),0 0 0 4px #0a0a0e,0 20px 60px rgba(0,0,0,.5),var(--frame-glow)}
+/* Curved glass effect on edges */
+.frame-samsung::before{content:'';position:absolute;inset:2px;border-radius:34px;
+  background:linear-gradient(90deg,rgba(255,255,255,.04) 0%,transparent 6%,transparent 94%,rgba(255,255,255,.04) 100%);
+  pointer-events:none;z-index:2}
+/* Subtle metallic edge shine */
+.frame-samsung::after{content:'';position:absolute;inset:0;border-radius:36px;
+  background:linear-gradient(135deg,rgba(255,255,255,.08) 0%,transparent 20%,transparent 80%,rgba(255,255,255,.05) 100%);
+  pointer-events:none;z-index:1}
+.frame-samsung .screen{border-radius:28px;overflow:hidden;position:relative;background:var(--screen-bg)}
+/* Punch-hole camera (centered, very small) */
+.frame-samsung .punch-hole{position:absolute;top:18px;left:50%;transform:translateX(-50%);
+  width:12px;height:12px;background:radial-gradient(circle,#060610 0%,#0a0a14 60%,transparent 70%);
+  border-radius:50%;z-index:10;box-shadow:0 0 0 2px var(--sam-bezel),0 0 4px rgba(0,0,0,.8)}
+/* Side buttons */
+.frame-samsung .btn-r1{position:absolute;right:-2.5px;top:135px;width:2.5px;height:38px;background:var(--ip-btn-r);border-radius:0 2.5px 2.5px 0}
+.frame-samsung .btn-r2{position:absolute;right:-2.5px;top:185px;width:2.5px;height:55px;background:var(--ip-btn-r);border-radius:0 2.5px 2.5px 0}
+
+/* ============================================= */
+/* GOOGLE PIXEL (camera bar, distinctive look)    */
+/* ============================================= */
+.frame-pixel{position:relative;background:var(--px-bezel-dk);border-radius:30px;padding:10px;
+  box-shadow:0 0 0 1.5px #444,0 0 0 3px #111,0 20px 60px rgba(0,0,0,.5),var(--frame-glow)}
+.frame-pixel::before{content:'';position:absolute;inset:0;border-radius:30px;
+  background:linear-gradient(180deg,rgba(255,255,255,.06) 0%,transparent 15%);pointer-events:none;z-index:1}
+.frame-pixel .screen{border-radius:20px;overflow:hidden;position:relative;background:var(--screen-bg)}
+/* Punch hole (left of center, Pixel style) */
+.frame-pixel .punch-hole{position:absolute;top:20px;left:50%;transform:translateX(-50%);
+  width:10px;height:10px;background:radial-gradient(circle,#0a0a14 0%,#000 60%);border-radius:50%;z-index:10;
+  box-shadow:0 0 0 2px var(--px-bezel-dk),0 0 3px rgba(0,0,0,.6)}
+/* Side buttons */
+.frame-pixel .btn-r1{position:absolute;right:-2.5px;top:125px;width:2.5px;height:36px;background:var(--ip-btn-r);border-radius:0 2.5px 2.5px 0}
+.frame-pixel .btn-r2{position:absolute;right:-2.5px;top:172px;width:2.5px;height:52px;background:var(--ip-btn-r);border-radius:0 2.5px 2.5px 0}
+
+/* ============================================= */
+/* GENERIC ANDROID (OnePlus, Xiaomi, etc.)        */
+/* ============================================= */
+.frame-android{position:relative;background:var(--an-bezel);border-radius:32px;padding:10px;
+  box-shadow:0 0 0 1.5px var(--an-edge),0 0 0 3px #111,0 20px 60px rgba(0,0,0,.5),var(--frame-glow)}
+.frame-android::before{content:'';position:absolute;inset:0;border-radius:32px;
+  background:linear-gradient(135deg,rgba(255,255,255,.06) 0%,transparent 25%);pointer-events:none;z-index:1}
+.frame-android .screen{border-radius:22px;overflow:hidden;position:relative;background:var(--screen-bg)}
+/* Punch hole top-left */
+.frame-android .punch-hole{position:absolute;top:20px;left:50%;transform:translateX(-50%) translateX(-60px);
+  width:10px;height:10px;background:radial-gradient(circle,#151520,#0a0a10 70%);border-radius:50%;z-index:10;
+  box-shadow:0 0 0 2px var(--an-bezel),0 0 4px rgba(0,0,0,.8)}
+.frame-android .btn-r1{position:absolute;right:-2px;top:120px;width:2px;height:36px;background:var(--ip-btn-r);border-radius:0 2px 2px 0}
+.frame-android .btn-r2{position:absolute;right:-2px;top:170px;width:2px;height:52px;background:var(--ip-btn-r);border-radius:0 2px 2px 0}
+
+/* ============================================= */
+/* GALAXY Z FOLD (narrow, distinctive)            */
+/* ============================================= */
+.frame-fold{position:relative;background:var(--sam-bezel);border-radius:24px;padding:8px;
+  box-shadow:0 0 0 2px rgba(80,80,100,.3),0 0 0 4px #0a0a0e,0 20px 60px rgba(0,0,0,.5),var(--frame-glow)}
+.frame-fold .screen{border-radius:16px;overflow:hidden;position:relative;background:var(--screen-bg)}
+.frame-fold .punch-hole{position:absolute;top:18px;left:50%;transform:translateX(-50%);
+  width:10px;height:10px;background:radial-gradient(circle,#060610,#0a0a14 60%);border-radius:50%;z-index:10;
+  box-shadow:0 0 0 2px var(--sam-bezel),0 0 4px rgba(0,0,0,.8)}
+.frame-fold .btn-r1{position:absolute;right:-2px;top:100px;width:2px;height:30px;background:var(--ip-btn-r);border-radius:0 2px 2px 0}
+
+/* ============================================= */
+/* IPAD MODERN (Pro / Air — thin bezels, no home) */
+/* ============================================= */
+.frame-ipad-modern{position:relative;background:var(--ipad-bezel);border-radius:24px;padding:12px;
+  box-shadow:var(--frame-shadow),var(--frame-glow);
+  border:1px solid rgba(255,255,255,.05)}
+.frame-ipad-modern::before{content:'';position:absolute;inset:0;border-radius:24px;
+  background:linear-gradient(135deg,rgba(255,255,255,.06) 0%,transparent 20%,transparent 80%,rgba(255,255,255,.04) 100%);
+  pointer-events:none;z-index:1}
+.frame-ipad-modern .screen{border-radius:12px;overflow:hidden;position:relative;background:var(--screen-bg)}
+/* Front camera (landscape edge, but shown at top in portrait) */
+.frame-ipad-modern .ipad-cam{position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  width:8px;height:8px;background:radial-gradient(circle,#0d1b3a,#000 70%);border-radius:50%;z-index:10}
+/* Side buttons */
+.frame-ipad-modern .btn-r1{position:absolute;right:-3px;top:60px;width:3px;height:38px;background:var(--ip-btn-r);border-radius:0 3px 3px 0}
+.frame-ipad-modern .btn-top{position:absolute;top:-3px;right:40px;height:3px;width:38px;background:linear-gradient(180deg,#2a2a2a,#333);border-radius:3px 3px 0 0}
+
+/* ============================================= */
+/* IPAD HOME BUTTON (older iPads, iPad 10th gen)  */
+/* ============================================= */
+.frame-ipad-home{position:relative;background:var(--ipad-bezel);border-radius:28px;padding:0;
+  box-shadow:var(--frame-shadow),var(--frame-glow);
+  border:1px solid rgba(255,255,255,.04)}
+.frame-ipad-home .screen{border-radius:4px;overflow:hidden;position:relative;background:var(--screen-bg)}
+.frame-ipad-home .top-bezel{height:40px;display:flex;align-items:center;justify-content:center}
+.frame-ipad-home .top-cam{width:8px;height:8px;background:radial-gradient(circle,#0d1b3a,#000 70%);border-radius:50%}
+.frame-ipad-home .bot-bezel{height:50px;display:flex;align-items:center;justify-content:center}
+.frame-ipad-home .home-btn{width:36px;height:36px;border-radius:50%;
+  background:radial-gradient(circle at 50% 45%,#2a2a30,#1a1a20);
+  border:2px solid #3a3a42;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+
+/* ============================================= */
+/* ANDROID TABLET                                 */
+/* ============================================= */
+.frame-android-tab{position:relative;background:var(--an-bezel);border-radius:22px;padding:10px;
+  box-shadow:0 0 0 1.5px var(--an-edge),0 0 0 3px #111,0 20px 60px rgba(0,0,0,.5),var(--frame-glow)}
+.frame-android-tab .screen{border-radius:12px;overflow:hidden;position:relative;background:var(--screen-bg)}
+.frame-android-tab .tab-cam{position:absolute;top:8px;left:50%;transform:translateX(-50%);
+  width:7px;height:7px;background:radial-gradient(circle,#151520,#0a0a10 70%);border-radius:50%;z-index:10;
+  box-shadow:0 0 0 2px var(--an-bezel)}
+
+/* ============================================= */
+/* MACBOOK                                        */
+/* ============================================= */
+.frame-macbook{display:flex;flex-direction:column;align-items:center}
+.macbook-lid{position:relative;background:linear-gradient(180deg,var(--mb-lid-top) 0%,var(--mb-lid-mid) 4%,var(--mb-lid-bot) 100%);border-radius:14px 14px 0 0;padding:10px 10px 6px;
+  box-shadow:var(--lid-glow),0 0 0 1px #111,0 20px 60px rgba(0,0,0,.5)}
+.macbook-lid::before{content:'';position:absolute;top:6px;left:50%;transform:translateX(-50%);width:8px;height:8px;background:radial-gradient(circle,var(--mb-cam),#0e0e14 70%);border-radius:50%;z-index:5;
+  box-shadow:0 0 3px rgba(0,0,0,.6)}
+.macbook-lid .screen{border-radius:4px;overflow:hidden;background:var(--screen-bg)}
+.macbook-hinge{width:calc(100% + 20px);height:8px;background:linear-gradient(180deg,var(--mb-hinge),var(--mb-hinge2) 40%,var(--mb-base));border-radius:0 0 2px 2px;position:relative}
+.macbook-hinge::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--hinge-line)}
+.macbook-base{width:calc(100% + 60px);height:10px;background:linear-gradient(180deg,var(--mb-hinge2) 0%,var(--mb-base) 60%,var(--mb-lid-bot) 100%);border-radius:0 0 10px 10px;position:relative;
+  box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.macbook-base::before{content:'';position:absolute;top:0;left:50%;transform:translateX(-50%);width:60px;height:3px;background:rgba(255,255,255,.03);border-radius:0 0 4px 4px}
+
+/* ============================================= */
+/* WINDOWS LAPTOP                                 */
+/* ============================================= */
+.frame-laptop{display:flex;flex-direction:column;align-items:center}
+.laptop-lid{position:relative;background:linear-gradient(180deg,var(--lp-lid-top),var(--lp-lid-mid),var(--lp-lid-bot));border-radius:10px 10px 0 0;padding:8px 8px 5px;
+  box-shadow:var(--lid-glow),0 0 0 1px #111,0 20px 60px rgba(0,0,0,.5)}
+.laptop-lid::before{content:'';position:absolute;top:5px;left:50%;transform:translateX(-50%);width:6px;height:6px;background:radial-gradient(circle,var(--mb-cam),#0e0e14);border-radius:50%;z-index:5}
+.laptop-lid .screen{border-radius:3px;overflow:hidden;background:var(--screen-bg)}
+.laptop-hinge{width:calc(100% + 16px);height:6px;background:linear-gradient(180deg,var(--lp-hinge-top),var(--lp-hinge-bot));border-radius:0 0 2px 2px}
+.laptop-hinge::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:var(--hinge-line)}
+.laptop-base{width:calc(100% + 50px);height:8px;background:linear-gradient(180deg,var(--lp-hinge-bot),var(--mb-base));border-radius:0 0 8px 8px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+
+/* ===== BROWSER CHROME ===== */
+.browser-chrome{display:flex;align-items:center;gap:6px;padding:0 8px;background:#f0f0f3;flex-shrink:0;border-bottom:1px solid #ddd}
+.browser-chrome.dark{background:#1e1e26;border-bottom-color:#2a2a35}
+.bdots{display:flex;gap:3px}
+.bdots i{display:block;width:7px;height:7px;border-radius:50%}
+.bdots i:nth-child(1){background:#ff5f57}.bdots i:nth-child(2){background:#ffbd2e}.bdots i:nth-child(3){background:#28c840}
+.burl{flex:1;background:#fff;border-radius:4px;padding:2px 7px;font-family:var(--mono);font-size:.55rem;color:#777;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.browser-chrome.dark .burl{background:#2a2a35;color:#888}
+.bname{font-size:.5rem;color:#aaa;flex-shrink:0;font-weight:500}
+.browser-chrome.dark .bname{color:#666}
+
+/* ===== STATUS BAR ===== */
+.status-bar{display:flex;justify-content:space-between;align-items:center;padding:4px 20px 3px;font-size:.5rem;font-weight:600;background:#f8f8fa;color:#333}
+.status-bar.dark{background:#111;color:#ddd}
+.status-icons{display:flex;gap:3px;align-items:center}
+.status-icons svg{width:9px;height:9px}
+
+/* ===== NAV BAR (Android) ===== */
+.nav-bar{display:flex;justify-content:center;align-items:center;gap:28px;padding:5px 0 4px;background:#f8f8fa}
+.nav-bar.dark{background:#111}
+.nav-bar svg{width:12px;height:12px;color:#666}
+.nav-bar.dark svg{color:#555}
+
+/* ===== Anim ===== */
+.fade-in{animation:fadeScale .35s cubic-bezier(.4,0,.2,1)}
+@keyframes fadeScale{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+
+/* ===== Theme toggle ===== */
+.theme-toggle{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:var(--bg3);border:1px solid var(--border);color:var(--t2);cursor:pointer;transition:all .25s;flex-shrink:0;position:relative;overflow:hidden}
+.theme-toggle:hover{border-color:var(--border2);color:var(--t1);background:var(--bg4)}
+.theme-toggle svg{width:16px;height:16px;transition:transform .35s cubic-bezier(.4,0,.2,1),opacity .2s}
+.theme-toggle .ico-sun,.theme-toggle .ico-moon{position:absolute}
+html[data-theme="dark"] .theme-toggle .ico-sun{opacity:1;transform:rotate(0deg)}
+html[data-theme="dark"] .theme-toggle .ico-moon{opacity:0;transform:rotate(-90deg) scale(.5)}
+html[data-theme="light"] .theme-toggle .ico-sun{opacity:0;transform:rotate(90deg) scale(.5)}
+html[data-theme="light"] .theme-toggle .ico-moon{opacity:1;transform:rotate(0deg)}
+html.theme-transitioning,html.theme-transitioning *,html.theme-transitioning *::before,html.theme-transitioning *::after{transition:background .35s,color .25s,border-color .3s,box-shadow .3s,fill .3s !important}
+html[data-theme="light"] .tb.active{background:rgba(108,92,231,.12)}
+html[data-theme="light"] .bbtn.active{background:rgba(108,92,231,.1)}
+html[data-theme="light"] .chip.active{background:rgba(108,92,231,.1)}
+html[data-theme="light"] .ditem.active{background:rgba(108,92,231,.08)}
+html[data-theme="light"] .ditem.active .dico{background:rgba(108,92,231,.12)}
+html[data-theme="light"] .url-bar:focus-within{box-shadow:0 0 0 3px rgba(108,92,231,.12)}
+html[data-theme="light"] .badge .val{color:#00897b}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+    ViewPort<span>Lab</span>
+  </div>
+  <div class="url-bar">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--t3);flex-shrink:0"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10A15.3 15.3 0 0112 2z"/></svg>
+    <input type="text" id="urlInput" placeholder="Enter URL to preview (e.g. https://apple.com)" spellcheck="false">
+    <button class="btn-go" onclick="loadUrl()">Preview</button>
+  </div>
+  <div class="topbar-group">
+    <button class="tb active" id="btnPortrait" onclick="setOrientation('portrait')" title="Portrait"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="18" rx="2"/></svg></button>
+    <button class="tb" id="btnLandscape" onclick="setOrientation('landscape')" title="Landscape"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/></svg></button>
+  </div>
+  <div class="topbar-group">
+    <button class="tb" onclick="adjustZoom(-.1)">-</button>
+    <span class="zoom-val" id="zoomVal">100%</span>
+    <button class="tb" onclick="adjustZoom(.1)">+</button>
+    <button class="tb" onclick="fitToScreen()" title="Fit" style="font-size:.6rem;font-weight:600">FIT</button>
+  </div>
+  <div class="badge" id="badge">
+    <span id="badgeName">No device</span>
+    <span style="color:var(--t3)">|</span>
+    <span class="val" id="badgeRes">--</span>
+  </div>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle light/dark theme">
+    <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+    <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg>
+  </button>
+</div>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="stabs">
+      <div class="stab active" data-tab="phones" onclick="switchTab('phones')">Phones</div>
+      <div class="stab" data-tab="tablets" onclick="switchTab('tablets')">Tablets</div>
+      <div class="stab" data-tab="laptops" onclick="switchTab('laptops')">Laptops</div>
+    </div>
+    <div class="tcontent active" id="tab-phones">
+      <div class="section">
+        <label>Browser</label>
+        <div class="browser-grid" id="phoneBrowsers"></div>
+      </div>
+      <div class="section">
+        <label>Brand</label>
+        <div class="chips" id="phoneBrands"></div>
+      </div>
+      <div class="search-box"><input type="text" id="phoneSearch" placeholder="Search phones..." oninput="renderList('phones')"></div>
+      <div class="dlist" id="phoneList"></div>
+    </div>
+    <div class="tcontent" id="tab-tablets">
+      <div class="section">
+        <label>Browser</label>
+        <div class="browser-grid" id="tabletBrowsers"></div>
+      </div>
+      <div class="section">
+        <label>Brand</label>
+        <div class="chips" id="tabletBrands"></div>
+      </div>
+      <div class="search-box"><input type="text" id="tabletSearch" placeholder="Search tablets..." oninput="renderList('tablets')"></div>
+      <div class="dlist" id="tabletList"></div>
+    </div>
+    <div class="tcontent" id="tab-laptops">
+      <div class="section">
+        <label>Browser</label>
+        <div class="browser-grid" id="laptopBrowsers"></div>
+      </div>
+      <div class="section">
+        <label>Brand</label>
+        <div class="chips" id="laptopBrands"></div>
+      </div>
+      <div class="search-box"><input type="text" id="laptopSearch" placeholder="Search laptops..." oninput="renderList('laptops')"></div>
+      <div class="dlist" id="laptopList"></div>
+    </div>
+  </div>
+
+  <div class="preview" id="previewArea">
+    <div class="empty" id="emptyState">
+      <div class="empty-ico"><svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
+      <h3>Enter a URL to get started</h3>
+      <p>Type a website URL above and select a device from the sidebar to see how your site renders on real devices.</p>
+    </div>
+    <div id="frameContainer" style="display:none"></div>
+    <div class="scale-badge" id="scaleBadge" style="display:none">Scale: <span id="scaleVal">100%</span></div>
+  </div>
+</div>
+
+<script>
+// ===================================================================
+// DEVICE DATABASE
+// frame types: iphone-island, iphone-notch, iphone-home,
+//   samsung, pixel, android, fold,
+//   ipad-modern, ipad-home, android-tab,
+//   macbook, laptop
+// ===================================================================
+const DEVICES = {
+  phones: {
+    Apple: [
+      { name:"iPhone 16 Pro Max", w:440, h:956, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 16 Pro", w:402, h:874, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 16 Plus", w:430, h:932, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 16", w:393, h:852, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 15 Pro Max", w:430, h:932, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 15 Pro", w:393, h:852, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 15 Plus", w:430, h:932, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 15", w:393, h:852, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 14 Pro Max", w:430, h:932, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 14 Pro", w:393, h:852, dpr:3, frame:"iphone-island" },
+      { name:"iPhone 14 Plus", w:428, h:926, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone 14", w:390, h:844, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone 13 Pro Max", w:428, h:926, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone 13 Pro", w:390, h:844, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone 13", w:390, h:844, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone 13 mini", w:375, h:812, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone 12 Pro Max", w:428, h:926, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone 12", w:390, h:844, dpr:3, frame:"iphone-notch" },
+      { name:"iPhone SE (3rd gen)", w:375, h:667, dpr:2, frame:"iphone-home" },
+      { name:"iPhone SE (2nd gen)", w:375, h:667, dpr:2, frame:"iphone-home" },
+    ],
+    Samsung: [
+      { name:"Galaxy S24 Ultra", w:412, h:915, dpr:3.5, frame:"samsung" },
+      { name:"Galaxy S24+", w:412, h:915, dpr:3, frame:"samsung" },
+      { name:"Galaxy S24", w:360, h:780, dpr:3, frame:"samsung" },
+      { name:"Galaxy S23 Ultra", w:412, h:915, dpr:3.5, frame:"samsung" },
+      { name:"Galaxy S23+", w:412, h:846, dpr:2.625, frame:"samsung" },
+      { name:"Galaxy S23", w:360, h:780, dpr:3, frame:"samsung" },
+      { name:"Galaxy Z Fold 5 (Inner)", w:373, h:839, dpr:3, frame:"fold" },
+      { name:"Galaxy Z Flip 5", w:412, h:915, dpr:3, frame:"samsung" },
+      { name:"Galaxy A54 5G", w:412, h:915, dpr:2.625, frame:"samsung" },
+      { name:"Galaxy A34 5G", w:412, h:915, dpr:2.625, frame:"samsung" },
+    ],
+    Google: [
+      { name:"Pixel 9 Pro XL", w:412, h:915, dpr:3.5, frame:"pixel" },
+      { name:"Pixel 9 Pro", w:412, h:915, dpr:3, frame:"pixel" },
+      { name:"Pixel 9", w:412, h:915, dpr:2.625, frame:"pixel" },
+      { name:"Pixel 8 Pro", w:412, h:915, dpr:3.5, frame:"pixel" },
+      { name:"Pixel 8", w:412, h:915, dpr:2.625, frame:"pixel" },
+      { name:"Pixel 7 Pro", w:412, h:892, dpr:3.5, frame:"pixel" },
+      { name:"Pixel 7", w:412, h:915, dpr:2.625, frame:"pixel" },
+      { name:"Pixel 7a", w:412, h:892, dpr:2.625, frame:"pixel" },
+      { name:"Pixel 6 Pro", w:412, h:892, dpr:3.5, frame:"pixel" },
+      { name:"Pixel 6a", w:412, h:892, dpr:2.625, frame:"pixel" },
+    ],
+    OnePlus: [
+      { name:"OnePlus 12", w:412, h:915, dpr:3.5, frame:"android" },
+      { name:"OnePlus 12R", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"OnePlus 11", w:412, h:915, dpr:3.5, frame:"android" },
+      { name:"OnePlus Nord 4", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"OnePlus Nord CE 4", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"OnePlus 10 Pro", w:412, h:915, dpr:3.5, frame:"android" },
+      { name:"OnePlus 10T", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"OnePlus 9 Pro", w:412, h:915, dpr:3.5, frame:"android" },
+      { name:"OnePlus 9", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"OnePlus Nord 3", w:412, h:915, dpr:2.625, frame:"android" },
+    ],
+    Xiaomi: [
+      { name:"Xiaomi 14 Ultra", w:412, h:915, dpr:3.5, frame:"android" },
+      { name:"Xiaomi 14 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Xiaomi 14", w:393, h:873, dpr:3, frame:"android" },
+      { name:"Xiaomi 13 Ultra", w:412, h:915, dpr:3.5, frame:"android" },
+      { name:"Xiaomi 13 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Redmi Note 13 Pro+", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Redmi Note 13 Pro", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"POCO F6 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"POCO X6 Pro", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Redmi Note 12 Pro", w:412, h:915, dpr:2.625, frame:"android" },
+    ],
+    Huawei: [
+      { name:"Mate 60 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Mate 60", w:390, h:844, dpr:3, frame:"android" },
+      { name:"P60 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"P60", w:390, h:844, dpr:3, frame:"android" },
+      { name:"Mate 50 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Nova 12 Ultra", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Nova 12 Pro", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"P50 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Nova 11 Pro", w:412, h:915, dpr:2.625, frame:"android" },
+    ],
+    Sony: [
+      { name:"Xperia 1 VI", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Xperia 1 V", w:412, h:960, dpr:3, frame:"android" },
+      { name:"Xperia 5 V", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Xperia 10 VI", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Xperia 5 IV", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Xperia 1 IV", w:412, h:960, dpr:3, frame:"android" },
+      { name:"Xperia Pro-I", w:412, h:915, dpr:3, frame:"android" },
+    ],
+    Motorola: [
+      { name:"Edge 50 Ultra", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Edge 50 Pro", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Razr 40 Ultra", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Edge 40 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Moto G84 5G", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Moto G Power 2024", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"ThinkPhone", w:412, h:915, dpr:2.625, frame:"android" },
+    ],
+    Nothing: [
+      { name:"Phone (2a) Plus", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Phone (2a)", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Phone (2)", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Phone (1)", w:412, h:915, dpr:2.625, frame:"android" },
+    ],
+    ASUS: [
+      { name:"ROG Phone 8 Pro", w:412, h:915, dpr:3, frame:"android" },
+      { name:"ROG Phone 8", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"Zenfone 11 Ultra", w:412, h:915, dpr:2.625, frame:"android" },
+      { name:"ROG Phone 7 Ultimate", w:412, h:915, dpr:3, frame:"android" },
+      { name:"Zenfone 10", w:393, h:852, dpr:2.625, frame:"android" },
+    ],
+  },
+  tablets: {
+    Apple: [
+      { name:'iPad Pro 13" M4', w:1024, h:1366, dpr:2, frame:"ipad-modern" },
+      { name:'iPad Pro 11" M4', w:834, h:1194, dpr:2, frame:"ipad-modern" },
+      { name:'iPad Air 13" M2', w:1024, h:1366, dpr:2, frame:"ipad-modern" },
+      { name:'iPad Air 11" M2', w:820, h:1180, dpr:2, frame:"ipad-modern" },
+      { name:"iPad mini (6th gen)", w:744, h:1133, dpr:2, frame:"ipad-modern" },
+      { name:"iPad (10th gen)", w:820, h:1180, dpr:2, frame:"ipad-modern" },
+      { name:"iPad (9th gen)", w:810, h:1080, dpr:2, frame:"ipad-home" },
+      { name:'iPad Pro 12.9" M2', w:1024, h:1366, dpr:2, frame:"ipad-modern" },
+      { name:'iPad Pro 11" M2', w:834, h:1194, dpr:2, frame:"ipad-modern" },
+      { name:'iPad Air 10.9" M1', w:820, h:1180, dpr:2, frame:"ipad-modern" },
+    ],
+    Samsung: [
+      { name:"Galaxy Tab S9 Ultra", w:1848, h:2960, dpr:2, frame:"android-tab" },
+      { name:"Galaxy Tab S9+", w:1752, h:2800, dpr:2, frame:"android-tab" },
+      { name:"Galaxy Tab S9", w:1600, h:2560, dpr:2, frame:"android-tab" },
+      { name:"Galaxy Tab S9 FE+", w:1600, h:2560, dpr:1.5, frame:"android-tab" },
+      { name:"Galaxy Tab S9 FE", w:1440, h:2304, dpr:1.5, frame:"android-tab" },
+      { name:"Galaxy Tab A9+", w:1200, h:1920, dpr:1.5, frame:"android-tab" },
+      { name:"Galaxy Tab S8 Ultra", w:1848, h:2960, dpr:2, frame:"android-tab" },
+      { name:"Galaxy Tab S8+", w:1752, h:2800, dpr:2, frame:"android-tab" },
+    ],
+    Google: [
+      { name:"Pixel Tablet", w:1280, h:800, dpr:2, frame:"android-tab" },
+    ],
+    Amazon: [
+      { name:'Fire Max 11"', w:1200, h:2000, dpr:1.5, frame:"android-tab" },
+      { name:'Fire HD 10 (2023)', w:1200, h:1920, dpr:1.5, frame:"android-tab" },
+      { name:'Fire HD 8 (2022)', w:800, h:1280, dpr:1.5, frame:"android-tab" },
+    ],
+    Lenovo: [
+      { name:'Tab P12 Pro 12.6"', w:1600, h:2560, dpr:2, frame:"android-tab" },
+      { name:'Tab P11 Pro Gen 2', w:1200, h:2000, dpr:1.5, frame:"android-tab" },
+    ],
+    Microsoft: [
+      { name:"Surface Pro 10", w:2880, h:1920, dpr:2, frame:"ipad-modern" },
+      { name:"Surface Pro 9", w:2880, h:1920, dpr:2, frame:"ipad-modern" },
+      { name:"Surface Go 4", w:1920, h:1280, dpr:1.5, frame:"ipad-modern" },
+    ],
+  },
+  laptops: {
+    Apple: [
+      { name:'MacBook Pro 16" (2024)', w:1728, h:1117, dpr:2, frame:"macbook" },
+      { name:'MacBook Pro 14" (2024)', w:1512, h:982, dpr:2, frame:"macbook" },
+      { name:'MacBook Air 15" M3', w:1710, h:1112, dpr:2, frame:"macbook" },
+      { name:'MacBook Air 13" M3', w:1470, h:956, dpr:2, frame:"macbook" },
+      { name:'MacBook Pro 16" (2023)', w:1728, h:1117, dpr:2, frame:"macbook" },
+      { name:'MacBook Pro 14" (2023)', w:1512, h:982, dpr:2, frame:"macbook" },
+      { name:'MacBook Air 15" M2', w:1710, h:1112, dpr:2, frame:"macbook" },
+      { name:'MacBook Air 13" M2', w:1470, h:956, dpr:2, frame:"macbook" },
+      { name:'MacBook Pro 13" M2', w:1440, h:900, dpr:2, frame:"macbook" },
+      { name:'MacBook Air 13" M1', w:1440, h:900, dpr:2, frame:"macbook" },
+    ],
+    Dell: [
+      { name:"XPS 16 (2024)", w:1920, h:1200, dpr:2, frame:"laptop" },
+      { name:"XPS 14 (2024)", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:"XPS 13 Plus (2024)", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:"XPS 13 (2024)", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:"XPS 15 (9530)", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:"Inspiron 16 7630", w:1920, h:1200, dpr:1.25, frame:"laptop" },
+      { name:"Latitude 7440", w:1920, h:1200, dpr:1.25, frame:"laptop" },
+      { name:"Precision 5680", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+    ],
+    Lenovo: [
+      { name:"ThinkPad X1 Carbon Gen 12", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:"ThinkPad X1 Yoga Gen 9", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:'Yoga Pro 9i 16"', w:3200, h:2000, dpr:2, frame:"laptop" },
+      { name:'Yoga Slim 7i 14"', w:1920, h:1200, dpr:1.25, frame:"laptop" },
+      { name:"ThinkPad T14s Gen 5", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:'IdeaPad Pro 5i 16"', w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:'Legion Pro 7i 16"', w:2560, h:1600, dpr:1.5, frame:"laptop" },
+    ],
+    HP: [
+      { name:"Spectre x360 16 (2024)", w:2880, h:1800, dpr:2, frame:"laptop" },
+      { name:"Spectre x360 14 (2024)", w:1920, h:1280, dpr:1.5, frame:"laptop" },
+      { name:'Dragonfly Pro 14"', w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:"EliteBook 840 G11", w:1920, h:1200, dpr:1.25, frame:"laptop" },
+      { name:"Envy 16 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:'OmniBook X 14"', w:2240, h:1400, dpr:1.5, frame:"laptop" },
+    ],
+    ASUS: [
+      { name:"Zenbook 14 OLED (2024)", w:1920, h:1200, dpr:1.5, frame:"laptop" },
+      { name:"Zenbook Pro 16 OLED", w:3200, h:2000, dpr:2, frame:"laptop" },
+      { name:"ROG Zephyrus G16 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:"ROG Zephyrus G14 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:"TUF Gaming A16 (2024)", w:1920, h:1200, dpr:1.25, frame:"laptop" },
+    ],
+    Microsoft: [
+      { name:'Surface Laptop 6 15"', w:2496, h:1664, dpr:2, frame:"laptop" },
+      { name:'Surface Laptop 6 13.5"', w:2256, h:1504, dpr:2, frame:"laptop" },
+      { name:"Surface Laptop Studio 2", w:2400, h:1600, dpr:2, frame:"laptop" },
+      { name:"Surface Laptop Go 3", w:1536, h:1024, dpr:1.5, frame:"laptop" },
+    ],
+    Samsung: [
+      { name:'Galaxy Book4 Ultra 16"', w:2880, h:1800, dpr:2, frame:"laptop" },
+      { name:'Galaxy Book4 Pro 16"', w:2880, h:1800, dpr:2, frame:"laptop" },
+      { name:'Galaxy Book4 Pro 14"', w:2880, h:1800, dpr:2, frame:"laptop" },
+      { name:'Galaxy Book4 360 15.6"', w:1920, h:1080, dpr:1.25, frame:"laptop" },
+    ],
+    Razer: [
+      { name:"Blade 18 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:"Blade 16 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:"Blade 14 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+    ],
+    Framework: [
+      { name:"Laptop 16 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:"Laptop 13 (AMD 2024)", w:2256, h:1504, dpr:1.5, frame:"laptop" },
+      { name:"Laptop 13 (Intel 2024)", w:2256, h:1504, dpr:1.5, frame:"laptop" },
+    ],
+    Acer: [
+      { name:"Swift X 16 (2024)", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:"Swift Go 14 OLED", w:2880, h:1800, dpr:2, frame:"laptop" },
+      { name:"Predator Helios 16", w:2560, h:1600, dpr:1.5, frame:"laptop" },
+      { name:"Aspire 5 15 (2024)", w:1920, h:1080, dpr:1.25, frame:"laptop" },
+    ],
+  }
+};
+
+// ===================================================================
+// FRAME CONFIGS — maps frame type to its category / rendering info
+// ===================================================================
+const FRAME_INFO = {
+  'iphone-island': { cat:'phone', hasStatus:true, hasNav:false, hasHomeBar:true },
+  'iphone-notch':  { cat:'phone', hasStatus:true, hasNav:false, hasHomeBar:true },
+  'iphone-home':   { cat:'phone', hasStatus:true, hasNav:false, hasHomeBar:false },
+  'samsung':       { cat:'phone', hasStatus:true, hasNav:true,  hasHomeBar:false },
+  'pixel':         { cat:'phone', hasStatus:true, hasNav:true,  hasHomeBar:false },
+  'android':       { cat:'phone', hasStatus:true, hasNav:true,  hasHomeBar:false },
+  'fold':          { cat:'phone', hasStatus:true, hasNav:true,  hasHomeBar:false },
+  'ipad-modern':   { cat:'tablet', hasStatus:false, hasNav:false, hasHomeBar:false },
+  'ipad-home':     { cat:'tablet', hasStatus:false, hasNav:false, hasHomeBar:false },
+  'android-tab':   { cat:'tablet', hasStatus:true,  hasNav:true,  hasHomeBar:false },
+  'macbook':       { cat:'laptop', hasStatus:false, hasNav:false, hasHomeBar:false },
+  'laptop':        { cat:'laptop', hasStatus:false, hasNav:false, hasHomeBar:false },
+};
+
+// ===================================================================
+// STATE
+// ===================================================================
+let S = {
+  tab: 'phones',
+  browser: 'chrome',
+  brand: 'All',
+  device: null,
+  orient: 'portrait',
+  zoom: 1,
+  url: '',
+};
+
+const BROWSERS = ['chrome','safari','firefox','edge'];
+const BROWSER_NAMES = {chrome:'Chrome',safari:'Safari',firefox:'Firefox',edge:'Edge'};
+const BROWSER_SVG = {
+  chrome:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="#4285F4"/><path d="M12 8a4 4 0 013.46 2H21a9 9 0 00-15.5-4.5L8 12a4 4 0 014-4z" fill="#EA4335"/><path d="M8 12a4 4 0 002 3.46L7.5 20A9 9 0 013 12h5z" fill="#34A853"/><path d="M15.46 14A4 4 0 0112 16l-2.5 4.5A9 9 0 0021 12h-5.54a4 4 0 010 2z" fill="#FBBC05"/></svg>',
+  safari:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#006CFF"/><polygon points="8,16 11,11 16,8 13,13" fill="#fff"/><polygon points="11,11 16,8 13,13" fill="#F55"/></svg>',
+  firefox:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#FF9500"/><circle cx="12" cy="12" r="7" fill="#FF6D00"/><circle cx="12" cy="12" r="4" fill="#FFE082"/></svg>',
+  edge:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#0078D7"/><path d="M12 6c-3.3 0-6 2.7-6 6h6V6z" fill="#50E6FF" opacity=".6"/><path d="M12 12h6c0 3.3-2.7 6-6 6v-6z" fill="#0050AA"/></svg>',
+};
+
+// ===================================================================
+// INIT
+// ===================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  ['phones','tablets','laptops'].forEach(t => {
+    renderBrowserBtns(t);
+    renderBrands(t);
+    renderList(t);
+  });
+  document.getElementById('urlInput').addEventListener('keydown', e => { if(e.key==='Enter') loadUrl() });
+});
+
+// ===================================================================
+// THEME
+// ===================================================================
+function initTheme() {
+  const saved = localStorage.getItem('viewportlab-theme');
+  const prefer = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', saved || prefer);
+}
+function toggleTheme() {
+  const html = document.documentElement;
+  html.classList.add('theme-transitioning');
+  const next = (html.getAttribute('data-theme') || 'dark') === 'dark' ? 'light' : 'dark';
+  html.setAttribute('data-theme', next);
+  localStorage.setItem('viewportlab-theme', next);
+  setTimeout(() => html.classList.remove('theme-transitioning'), 400);
+}
+
+// ===================================================================
+// BROWSER BUTTONS
+// ===================================================================
+function renderBrowserBtns(tab) {
+  const id = tab === 'phones' ? 'phoneBrowsers' : tab === 'tablets' ? 'tabletBrowsers' : 'laptopBrowsers';
+  const el = document.getElementById(id);
+  el.innerHTML = BROWSERS.map(b =>
+    `<button class="bbtn ${S.browser===b?'active':''}" onclick="setBrowser('${b}')">${BROWSER_SVG[b]}<span>${BROWSER_NAMES[b]}</span></button>`
+  ).join('');
+}
+function setBrowser(b) {
+  S.browser = b;
+  ['phones','tablets','laptops'].forEach(t => renderBrowserBtns(t));
+  if (S.url && S.device) renderPreview();
+}
+
+// ===================================================================
+// BRAND CHIPS
+// ===================================================================
+function renderBrands(tab) {
+  const id = tab === 'phones' ? 'phoneBrands' : tab === 'tablets' ? 'tabletBrands' : 'laptopBrands';
+  const el = document.getElementById(id);
+  const brands = Object.keys(DEVICES[tab]);
+  el.innerHTML = `<div class="chip ${S.brand==='All'?'active':''}" onclick="pickBrand('All','${tab}')">All</div>` +
+    brands.map(b => `<div class="chip ${S.brand===b?'active':''}" onclick="pickBrand('${b}','${tab}')">${b}</div>`).join('');
+}
+function pickBrand(b, tab) {
+  S.brand = b;
+  renderBrands(tab);
+  renderList(tab);
+}
+
+// ===================================================================
+// DEVICE LIST
+// ===================================================================
+function renderList(tab) {
+  const listId = tab === 'phones' ? 'phoneList' : tab === 'tablets' ? 'tabletList' : 'laptopList';
+  const searchId = tab === 'phones' ? 'phoneSearch' : tab === 'tablets' ? 'tabletSearch' : 'laptopSearch';
+  const container = document.getElementById(listId);
+  const search = document.getElementById(searchId).value.toLowerCase();
+  const iconSvg = tab === 'laptops'
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>'
+    : tab === 'tablets'
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="10" y1="18" x2="14" y2="18"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/></svg>';
+  container.innerHTML = '';
+  let any = false;
+  const brands = S.brand === 'All' ? Object.keys(DEVICES[tab]) : [S.brand];
+  brands.forEach(brand => {
+    if (!DEVICES[tab][brand]) return;
+    const list = DEVICES[tab][brand].filter(d => d.name.toLowerCase().includes(search));
+    if (!list.length) return;
+    any = true;
+    const g = document.createElement('div'); g.className = 'dgroup'; g.textContent = brand;
+    container.appendChild(g);
+    list.forEach(d => {
+      const key = `${tab}:${brand}:${d.name}`;
+      const active = S.device && S.device._key === key;
+      const row = document.createElement('div');
+      row.className = 'ditem' + (active ? ' active' : '');
+      row.innerHTML = `<div class="dico">${iconSvg}</div><div class="dmeta"><div class="dname">${d.name}</div><div class="dres">${d.w} x ${d.h}</div></div><div class="ddpr">${d.dpr}x</div>`;
+      row.addEventListener('click', () => pickDevice(tab, brand, d.name));
+      container.appendChild(row);
+    });
+  });
+  if (!any) container.innerHTML = '<div style="padding:16px;text-align:center;color:var(--t3);font-size:.8rem">No devices found</div>';
+}
+
+// ===================================================================
+// SELECT DEVICE
+// ===================================================================
+function pickDevice(tab, brand, name) {
+  const d = DEVICES[tab][brand].find(x => x.name === name);
+  if (!d) return;
+  const fi = FRAME_INFO[d.frame] || { cat:'phone' };
+  S.device = { ...d, brand, _type: fi.cat, _key: `${tab}:${brand}:${name}` };
+  if (fi.cat === 'laptop') {
+    S.orient = 'landscape';
+    document.getElementById('btnPortrait').classList.remove('active');
+    document.getElementById('btnLandscape').classList.add('active');
+  }
+  renderList(tab);
+  updateBadge();
+  renderPreview();
+}
+
+// ===================================================================
+// HELPERS
+// ===================================================================
+function getVP(d) {
+  const nativeLand = d._type === 'laptop';
+  const swap = nativeLand ? S.orient === 'portrait' : S.orient === 'landscape';
+  return swap ? { vw: d.h, vh: d.w } : { vw: d.w, vh: d.h };
+}
+function updateBadge() {
+  if (!S.device) return;
+  const { vw, vh } = getVP(S.device);
+  document.getElementById('badgeName').textContent = S.device.name;
+  document.getElementById('badgeRes').textContent = `${vw} x ${vh} @${S.device.dpr}x`;
+}
+
+// ===================================================================
+// TAB / ORIENT / ZOOM
+// ===================================================================
+function switchTab(t) {
+  S.tab = t; S.brand = 'All';
+  document.querySelectorAll('.stab').forEach(e => e.classList.toggle('active', e.dataset.tab === t));
+  document.querySelectorAll('.tcontent').forEach(e => e.classList.toggle('active', e.id === `tab-${t}`));
+  renderBrands(t); renderList(t);
+}
+function setOrientation(o) {
+  S.orient = o;
+  document.getElementById('btnPortrait').classList.toggle('active', o === 'portrait');
+  document.getElementById('btnLandscape').classList.toggle('active', o === 'landscape');
+  updateBadge();
+  if (S.device) renderPreview();
+}
+function adjustZoom(d) {
+  S.zoom = Math.max(.1, Math.min(2, S.zoom + d));
+  document.getElementById('zoomVal').textContent = Math.round(S.zoom * 100) + '%';
+  if (S.device) renderPreview();
+}
+function fitToScreen() {
+  if (!S.device) return;
+  const { vw, vh } = getVP(S.device);
+  const area = document.getElementById('previewArea');
+  const pad = S.device._type === 'phone' ? 100 : 140;
+  S.zoom = Math.min((area.clientWidth - pad) / (vw + 30), (area.clientHeight - pad) / (vh + 80), 1);
+  document.getElementById('zoomVal').textContent = Math.round(S.zoom * 100) + '%';
+  renderPreview();
+}
+function loadUrl() {
+  let u = document.getElementById('urlInput').value.trim();
+  if (!u) return;
+  if (!/^https?:\/\//.test(u)) u = 'https://' + u;
+  S.url = u;
+  if (S.device) renderPreview();
+}
+
+// ===================================================================
+// RENDER PREVIEW
+// ===================================================================
+function renderPreview() {
+  const d = S.device;
+  if (!d) return;
+  document.getElementById('emptyState').style.display = 'none';
+  const fc = document.getElementById('frameContainer');
+  fc.style.display = 'flex'; fc.style.justifyContent = 'center'; fc.style.alignItems = 'center';
+
+  const { vw, vh } = getVP(d);
+  const fi = FRAME_INFO[d.frame] || { cat:'phone', hasStatus:false, hasNav:false, hasHomeBar:false };
+  const isPhone = fi.cat === 'phone';
+  const isTablet = fi.cat === 'tablet';
+
+  // Auto-scale
+  const area = document.getElementById('previewArea');
+  const padW = isPhone ? 80 : isTablet ? 100 : 120;
+  const padH = isPhone ? 60 : isTablet ? 80 : 100;
+  const autoScale = Math.min((area.clientWidth - padW) / (vw + 36), (area.clientHeight - padH) / (vh + 80), 1);
+  const scale = S.zoom === 1 ? autoScale : Math.min(S.zoom, 1.5);
+
+  const iframeSrc = S.url
+    ? `src="${S.url}"`
+    : `srcdoc="<html><body style='display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:system-ui;color:#999;background:#f5f5f7;font-size:14px'><div style='text-align:center'><p style='font-size:24px;margin-bottom:8px'>&#127760;</p><p>Enter a URL above to preview</p></div></body></html>"`;
+
+  // Chrome heights
+  const barH = isPhone ? 22 : isTablet ? 24 : 28;
+  const statusH = fi.hasStatus ? 20 : 0;
+  const navH = fi.hasNav ? 22 : 0;
+  const homeBarH = fi.hasHomeBar ? 16 : 0;
+  const chromeH = statusH + barH + navH + homeBarH;
+  const iframeH = vh - chromeH;
+
+  const browserBar = buildBrowserBar(barH, isPhone || isTablet);
+  const statusBar = fi.hasStatus ? buildStatusBar(d.frame) : '';
+  const navBar = fi.hasNav ? buildNavBar() : '';
+
+  // Build screen contents
+  const screenContent = `${statusBar}${browserBar}
+    <iframe width="${vw}" height="${iframeH}" style="width:${vw}px;height:${iframeH}px;border:none;display:block;background:#fff" ${iframeSrc} sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+    ${navBar}`;
+
+  let html = '';
+  const origin = 'transform-origin:center center';
+
+  switch(d.frame) {
+    case 'iphone-island':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-iphone-island">
+          <div class="btn-l1"></div><div class="btn-l2"></div><div class="btn-l3"></div><div class="btn-r"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            <div class="dynamic-island"><div class="di-cam"></div></div>
+            ${screenContent}
+            <div class="home-ind"></div>
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'iphone-notch':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-iphone-notch">
+          <div class="btn-l1"></div><div class="btn-l2"></div><div class="btn-l3"></div><div class="btn-r"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            <div class="notch"><div class="notch-speaker"></div><div class="notch-cam"></div></div>
+            ${screenContent}
+            <div class="home-ind"></div>
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'iphone-home':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-iphone-home" style="width:${vw + 24}px">
+          <div class="btn-l1"></div><div class="btn-l2"></div><div class="btn-l3"></div><div class="btn-r"></div>
+          <div class="top-bezel">
+            <div class="top-speaker"></div>
+            <div class="top-cam"></div>
+          </div>
+          <div style="padding:0 12px">
+            <div class="screen" style="width:${vw}px;height:${vh}px">
+              ${screenContent}
+            </div>
+          </div>
+          <div class="bot-bezel">
+            <div class="home-btn" style="position:relative"></div>
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'samsung':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-samsung">
+          <div class="btn-r1"></div><div class="btn-r2"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            <div class="punch-hole"></div>
+            ${screenContent}
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'pixel':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-pixel">
+          <div class="btn-r1"></div><div class="btn-r2"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            <div class="punch-hole"></div>
+            ${screenContent}
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'android':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-android">
+          <div class="btn-r1"></div><div class="btn-r2"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            <div class="punch-hole"></div>
+            ${screenContent}
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'fold':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-fold">
+          <div class="btn-r1"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            <div class="punch-hole"></div>
+            ${screenContent}
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'ipad-modern':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-ipad-modern">
+          <div class="ipad-cam"></div>
+          <div class="btn-r1"></div><div class="btn-top"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            ${browserBar}
+            <iframe width="${vw}" height="${vh - barH}" style="width:${vw}px;height:${vh - barH}px;border:none;display:block;background:#fff" ${iframeSrc} sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'ipad-home':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-ipad-home" style="width:${vw + 24}px">
+          <div class="top-bezel"><div class="top-cam"></div></div>
+          <div style="padding:0 12px">
+            <div class="screen" style="width:${vw}px;height:${vh}px">
+              ${browserBar}
+              <iframe width="${vw}" height="${vh - barH}" style="width:${vw}px;height:${vh - barH}px;border:none;display:block;background:#fff" ${iframeSrc} sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+            </div>
+          </div>
+          <div class="bot-bezel"><div class="home-btn"></div></div>
+        </div>
+      </div>`;
+      break;
+
+    case 'android-tab':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-android-tab">
+          <div class="tab-cam"></div>
+          <div class="screen" style="width:${vw}px;height:${vh}px">
+            ${screenContent}
+          </div>
+        </div>
+      </div>`;
+      break;
+
+    case 'macbook':
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-macbook">
+          <div class="macbook-lid">
+            <div class="screen" style="width:${vw}px;height:${vh}px">
+              ${browserBar}
+              <iframe width="${vw}" height="${vh - barH}" style="width:${vw}px;height:${vh - barH}px;border:none;display:block;background:#fff" ${iframeSrc} sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+            </div>
+          </div>
+          <div class="macbook-hinge"></div>
+          <div class="macbook-base"></div>
+        </div>
+      </div>`;
+      break;
+
+    default: // laptop
+      html = `<div class="preview-inner fade-in" style="transform:scale(${scale});${origin}">
+        <div class="frame-laptop">
+          <div class="laptop-lid">
+            <div class="screen" style="width:${vw}px;height:${vh}px">
+              ${browserBar}
+              <iframe width="${vw}" height="${vh - barH}" style="width:${vw}px;height:${vh - barH}px;border:none;display:block;background:#fff" ${iframeSrc} sandbox="allow-same-origin allow-scripts allow-forms allow-popups"></iframe>
+            </div>
+          </div>
+          <div class="laptop-hinge"></div>
+          <div class="laptop-base"></div>
+        </div>
+      </div>`;
+  }
+
+  fc.innerHTML = html;
+  document.getElementById('scaleBadge').style.display = 'block';
+  document.getElementById('scaleVal').textContent = Math.round(scale * 100) + '%';
+}
+
+// ===================================================================
+// UI CHROME
+// ===================================================================
+function buildStatusBar(frameType) {
+  const isIphone = frameType.startsWith('iphone');
+  const time = isIphone ? '9:41' : '12:00';
+  return `<div class="status-bar" style="height:20px">
+    <span>${time}</span>
+    <span class="status-icons">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3a4.24 4.24 0 00-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z"/></svg>
+      <svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="7" width="3" height="11" rx="1"/><rect x="7" y="5" width="3" height="13" rx="1"/><rect x="12" y="3" width="3" height="15" rx="1"/><rect x="17" y="1" width="3" height="17" rx="1"/></svg>
+      <svg viewBox="0 0 28 14" fill="currentColor"><rect x="0" y="1" width="22" height="11" rx="2" stroke="currentColor" stroke-width="1.2" fill="none"/><rect x="23" y="4" width="2.5" height="5" rx="1"/><rect x="2" y="3" width="${isIphone?'14':'17'}" height="7" rx="1"/></svg>
+    </span>
+  </div>`;
+}
+
+function buildNavBar() {
+  return `<div class="nav-bar" style="height:22px">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="15,18 9,12 15,6"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/></svg>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+  </div>`;
+}
+
+function buildBrowserBar(h, compact) {
+  const urlText = S.url || 'about:blank';
+  const name = BROWSER_NAMES[S.browser];
+  return `<div class="browser-chrome" style="height:${h}px">
+    <div class="bdots"><i></i><i></i><i></i></div>
+    <div class="burl" style="font-size:${compact?'.5rem':'.55rem'}">${urlText}</div>
+    <span class="bname">${name}</span>
+  </div>`;
+}
+</script>
+</body>
+</html>
